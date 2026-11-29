@@ -11,6 +11,7 @@ RansomWatch is a full-stack, real-time ransomware early-detection and file-monit
 | **Member A** | Backend & Auth | FastAPI REST API, SQLite/SQLAlchemy models, Argon2id password hashing, JWT RBAC, audit logging |
 | **Member B** | Security Engine | Watchdog file monitor, Shannon entropy analysis, canary decoy detection, IsolationForest anomaly detection, rule engine |
 | **Member C** | Frontend | React + Vite SPA — 7 pages, JWT auth flow, role-based UI controls, real-time dashboard, all API integrations |
+| **Member D** | Simulation, Testing & Documentation | Safe file-activity simulator, simulator integration tests, functional and security testing, evaluation, test documentation, architecture and data-flow diagrams |
 
 ---
 
@@ -39,11 +40,22 @@ RansomWatch is a full-stack, real-time ransomware early-detection and file-monit
 - **Routing**: React Router v7 with protected and admin-only routes
 - **State**: React Context (AuthContext) + localStorage JWT persistence
 
+### Simulation, Testing & Evaluation (Member D)
+- **Process Simulation**: Controlled simulation of normal and suspicious file activity inside a designated sandbox
+- **Normal Activity**: Simulated file creation and modification
+- **Suspicious Activity**: Simulated bulk file activity and suspicious-extension renaming
+- **Canary Simulation**: Simulated canary access to exercise the detection pipeline
+- **Integration Testing**: Verification that simulated events reach the existing detection pipeline
+- **Security Testing**: Input validation, sandbox boundaries, authentication, authorization, and sensitive-data handling
+- **Evaluation**: Normal-versus-suspicious activity checks, preliminary event-processing latency measurements, and incident status audit logging
+- **Testing Results**: Expanded the automated test suite to 95 passing tests, including 8 process-simulator tests and 3 simulator integration tests
+- **Documentation**: Test results, test matrix updates, system architecture diagram, and data-flow diagram
+
 ---
 
 ## 📁 Project Structure
 
-```
+```text
 RansomWatch/
 ├── backend/
 │   ├── main.py                   # FastAPI entrypoint & router assembly
@@ -56,8 +68,8 @@ RansomWatch/
 │   │   ├── auth_routes.py        # /auth  (register, login, me, logout)
 │   │   ├── monitor_routes.py     # /monitor (folders, start, stop, scan)
 │   │   ├── event_routes.py       # /events (submit, list, get)
-│   │   ├── incident_routes.py    # /incidents (list, get, patch status)
-│   │   ├── dashboard_routes.py   # /dashboard (stats, recent-events, severity)
+│   │   ├── incident_routes.py   # /incidents (list, get, patch status)
+│   │   ├── dashboard_routes.py  # /dashboard (stats, recent-events, severity)
 │   │   ├── admin_routes.py       # /admin (users, configurations, audit-logs)
 │   │   └── report_routes.py      # /reports (CSV & JSON export)
 │   ├── security/
@@ -65,7 +77,8 @@ RansomWatch/
 │   │   ├── canary.py             # Canary decoy deployment & tamper detection
 │   │   ├── rules.py              # Sliding-window deterministic rule engine
 │   │   ├── anomaly.py            # IsolationForest behavioral detector
-│   │   └── pipeline.py           # End-to-end detection orchestrator
+│   │   ├── pipeline.py            # End-to-end detection orchestrator
+│   │   └── process_simulation.py # Safe file-activity simulator (Member D)
 │   ├── monitor/
 │   │   └── folder_monitor.py     # Watchdog observer & sandbox boundary validation
 │   └── services/
@@ -104,19 +117,43 @@ RansomWatch/
 │   └── README.md                 # Frontend-specific setup guide
 │
 ├── tests/
+│   ├── conftest.py
 │   ├── test_auth.py              # 8 auth tests
 │   ├── test_rbac.py              # 4 RBAC tests
-│   ├── test_api.py               # 26 end-to-end API tests
+│   ├── test_api.py               # 29 API tests
 │   ├── test_audit.py             # 6 audit logging tests
-│   └── ...
+│   ├── test_canary.py
+│   ├── test_detection.py
+│   ├── test_entropy.py
+│   ├── test_integration.py
+│   ├── test_monitor.py
+│   ├── test_process_simulation.py      # Member D — simulator tests
+│   ├── test_simulation_integration.py  # Member D — pipeline integration tests
+│   └── test_task9.py
 │
 ├── docs/
 │   ├── test_matrix_and_user_roles.md
+│   ├── test_results.md
 │   ├── threat_model.md
-│   └── architecture.png
+│   ├── architecture.png
+│   ├── architecture Diagram.png       # Member D — system architecture
+│   └── DataFlow Diagram.png            # Member D — data-flow diagram
+│
 ├── requirements.txt              # Python dependencies
 └── .gitignore
 ```
+
+---
+
+## 📊 Architecture Diagrams
+
+### System Architecture
+
+![RansomWatch System Architecture](<docs/architecture Diagram.png>)
+
+### Data-Flow Diagram
+
+![RansomWatch Data Flow](<docs/DataFlow Diagram.png>)
 
 ---
 
@@ -132,6 +169,7 @@ pip install -r requirements.txt
 ```
 
 Create `backend\.env` (or project root `.env`):
+
 ```ini
 SECRET_KEY=1fd3865f14347267957eee3c5d7c73c513cec1cf6e6dc01c7785d1f8a171d384
 ALGORITHM=HS256
@@ -140,6 +178,7 @@ DATABASE_URL=sqlite:///./ransomwatch.db
 ```
 
 Start FastAPI:
+
 ```powershell
 cd backend
 uvicorn main:app --reload --host 127.0.0.1 --port 8000
@@ -165,6 +204,7 @@ App runs at **http://localhost:5173**
 1. Open http://localhost:5173/register and create an operator account.
 2. Sign in at http://localhost:5173/login.
 3. To promote an account to **admin** (run once in PowerShell):
+
 ```powershell
 # Replace 'yourusername' with your registered username
 backend\venv\Scripts\python.exe -c @"
@@ -175,6 +215,7 @@ c.commit()
 print('Done:', c.execute('SELECT username, role FROM users').fetchall())
 "@
 ```
+
 Then sign out and sign back in to gain Admin Console access.
 
 ---
@@ -200,17 +241,49 @@ Then sign out and sign back in to gain Admin Console access.
 
 ## 🧪 Automated Test Verification
 
+Run the complete test suite from the project root:
+
 ```powershell
 .\backend\venv\Scripts\python.exe -m pytest tests\ -v
 ```
 
+### Latest Verified Test Results
+
+**Execution date:** 28 November 2026
+**Test environment:** Python 3.14.7, pytest 9.2.0, Windows x64
+**Execution command used for the latest full run:** `D:\Python314\python.exe -m pytest -v`
+
 | Suite | Tests | Status |
-|---|---|---|
-| `test_auth.py` | 8 | ✅ PASSED |
-| `test_rbac.py` | 4 | ✅ PASSED |
-| `test_api.py` | 26 | ✅ PASSED |
+|---|---:|---|
+| `test_api.py` | 29 | ✅ PASSED |
 | `test_audit.py` | 6 | ✅ PASSED |
-| **Total** | **44** | **0 failures** |
+| `test_auth.py` | 8 | ✅ PASSED |
+| `test_canary.py` | 4 | ✅ PASSED |
+| `test_detection.py` | 4 | ✅ PASSED |
+| `test_entropy.py` | 3 | ✅ PASSED |
+| `test_integration.py` | 18 | ✅ PASSED |
+| `test_monitor.py` | 4 | ✅ PASSED |
+| `test_process_simulation.py` | 8 | ✅ PASSED |
+| `test_rbac.py` | 4 | ✅ PASSED |
+| `test_simulation_integration.py` | 3 | ✅ PASSED |
+| `test_task9.py` | 4 | ✅ PASSED |
+| **Total** | **95** | **95 passed, 0 failed** |
+
+| Metric | Result |
+|---|---:|
+| Total tests | 95 |
+| Passed | 95 |
+| Failed | 0 |
+| Pass rate | 100% |
+| Execution time | 29.74 seconds |
+| Warnings | 189 |
+
+The latest full test execution completed successfully with 95 passing tests and no failures.
+
+Detailed test execution results and the test matrix are available in:
+
+- `docs/test_results.md`
+- `docs/test_matrix_and_user_roles.md`
 
 ---
 
@@ -225,3 +298,56 @@ Then sign out and sign back in to gain Admin Console access.
 - **Append-only audit trail** — no DELETE or PATCH route exists for audit logs; all actions recorded
 - **Secret scrubbing** — passwords and tokens automatically `[REDACTED]` before audit storage
 - **CORS** locked to `localhost:5173`, `localhost:3000`, `localhost:8080` only
+
+---
+
+## 🧪 Member D — Simulation and Evaluation
+
+### Safe File-Activity Simulation
+
+The simulator implemented in `backend/security/process_simulation.py` generates controlled file activity within a designated sandbox.
+
+It supports:
+
+- Normal activity involving file creation and modification.
+- Suspicious activity involving multiple file operations and suspicious-extension renaming.
+- Simulated canary access to exercise the detection pipeline.
+- Process information and event recording.
+- Cleanup of files created by the simulator while preserving unrelated files.
+
+The simulator does not encrypt files. Suspicious activity is simulated through controlled file operations and generated events.
+
+### Simulator Testing
+
+The simulator's dedicated tests are located in:
+
+- `tests/test_process_simulation.py`
+- `tests/test_simulation_integration.py`
+
+The tests cover normal activity, suspicious activity, canary access, process information, invalid inputs, sandbox-boundary enforcement, protection against overwriting existing files, cleanup behavior, and integration with the detection pipeline.
+
+### Evaluation Results
+
+The following evaluation checks were executed:
+
+- **Normal versus suspicious activity:** Normal simulated activity passed through the detection pipeline without HIGH or CRITICAL alerts. Suspicious bulk-renaming activity triggered detection rules.
+- **Alert processing latency:** Four HIGH/CRITICAL event-processing measurements were 16.18 ms, 35.59 ms, 23.97 ms, and 15.38 ms, giving an average of approximately **22.78 ms**. These are pipeline-processing measurements, not end-to-end filesystem-to-alert latency.
+- **False-positive check:** The normal simulation test verified that benign simulated activity did not produce HIGH or CRITICAL alerts.
+- **Canary detection:** Simulated canary access reached the detection pipeline and produced a HIGH or CRITICAL result.
+- **Incident status audit logging:** An incident status change was verified to record the previous and new status in the audit log.
+- **Folder-boundary enforcement:** Tests verified that paths outside the permitted sandbox are rejected.
+- **SQLite persistence:** Integration tests verified that processed events are stored and can subsequently be retrieved through the API.
+- **Authentication and authorization:** Tests covered unauthenticated requests and role-based access restrictions.
+- **Input validation:** Tests covered invalid event severity, risk scores, and folder IDs.
+- **Sensitive-data handling:** Tests covered sensitive-value redaction in audit and report output.
+
+---
+
+## 📚 Member D — Documentation Deliverables
+
+The following documentation and diagrams were added/updated as part of Member D's work:
+
+- `docs/test_results.md` — latest automated test execution results.
+- `docs/test_matrix_and_user_roles.md` — test matrix and role-related test documentation.
+- `docs/architecture Diagram.png` — system architecture diagram.
+- `docs/DataFlow Diagram.png` — system data-flow diagram.

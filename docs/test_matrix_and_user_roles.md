@@ -1,7 +1,7 @@
 # RansomWatch — Comprehensive Test Matrix & User Roles Specification
 ## Quality Assurance, Security Verification & Viva Defense Document
 
-This document provides a complete breakdown of all **44 automated test cases** implemented for the RansomWatch backend, categorized by user role, security domain, and API subsystem.
+This document defines the RansomWatch user roles and provides a detailed matrix of selected automated test cases. The latest full-suite execution collected 95 tests; this document does not individually enumerate every collected test.
 
 ---
 
@@ -15,7 +15,7 @@ This document provides a complete breakdown of all **44 automated test cases** i
 
 ---
 
-## 📊 Comprehensive 44-Test Case Matrix
+## 📊 Test Case Matrix — Latest Suite: 95 Tests
 
 ### Suite 1: Authentication & Token Security (`tests/test_auth.py` — 8 Tests)
 
@@ -43,7 +43,7 @@ This document provides a complete breakdown of all **44 automated test cases** i
 
 ---
 
-### Suite 3: End-to-End API Subsystems (`tests/test_api.py` — 26 Tests)
+### Suite 3: End-to-End API Subsystems (`tests/test_api.py` — 29 Tests)
 
 #### Subsystem A: Folder Monitoring (`/monitor`)
 | # | Test Function | User Type | Endpoint & Method | Input Data | Expected Status | Assertion / Description |
@@ -70,7 +70,7 @@ This document provides a complete breakdown of all **44 automated test cases** i
 | 24 | `test_list_incidents` | Operator | `GET /incidents` | Valid token | **200** | Returns all incidents sorted newest first. |
 | 25 | `test_get_incident_detail` | Operator | `GET /incidents/{incident_id}` | Incident ID (e.g. `INC-AB12CD34`) | **200** | Retrieves full incident object. |
 | 26 | `test_update_incident_status` | Operator | `PATCH /incidents/{incident_id}` | `{"status": "investigating"}`, then `"resolved"` | **200** | Lifecycle transitions: `open` → `investigating` → `resolved`. |
-| 27 | `test_get_nonexistent_incident_returns_404` | Operator | `GET /incidents/INC-ZZZZZZZZ` | Non-existent ID | **404** | Returns 404 Not Found. |
+| 27 | `test_get_nonexistent_incident_returns_safe_error` | Operator | `GET /incidents/INC-ZZZZZZZZ` | Non-existent ID | **404** | Returns a safe error response without exposing traceback, SQLAlchemy/database details, or local filesystem paths. |
 
 #### Subsystem D: Dashboard (`/dashboard`)
 | # | Test Function | User Type | Endpoint & Method | Input Data | Expected Status | Assertion / Description |
@@ -110,6 +110,35 @@ This document provides a complete breakdown of all **44 automated test cases** i
 
 ---
 
+---
+
+### Suite 5: Safe Process Simulation (`tests/test_process_simulation.py` — 8 Tests)
+
+| # | Test Function | Purpose |
+|---|---|---|
+| 45 | `test_normal_activity` | Verifies normal file creation and modification simulation. |
+| 46 | `test_suspicious_activity` | Verifies suspicious bulk file creation, modification and renaming. |
+| 47 | `test_canary_access` | Verifies simulated canary access without modifying the canary file. |
+| 48 | `test_process_information` | Verifies simulated process information. |
+| 49 | `test_rejects_outside_path` | Ensures paths outside the sandbox are rejected. |
+| 50 | `test_does_not_overwrite_existing_file` | Ensures existing files are not overwritten. |
+| 51 | `test_cleanup_preserves_unrelated_files` | Ensures cleanup removes simulator-created files without deleting unrelated files. |
+| 52 | `test_invalid_file_count` | Verifies invalid simulation file counts are rejected. |
+
+### Suite 6: Simulator and Detection Pipeline Integration (`tests/test_simulation_integration.py` — 3 Tests)
+
+| # | Test Function | Purpose |
+|---|---|---|
+| 53 | `test_normal_simulation_reaches_detection_pipeline` | Verifies normal simulated activity reaches the detection pipeline. |
+| 54 | `test_suspicious_simulation_reaches_detection_pipeline` | Verifies suspicious simulated activity reaches the detection pipeline and triggers detection rules. |
+| 55 | `test_canary_access_triggers_detection_pipeline` | Verifies simulated canary access triggers a high or critical detection alert. |
+
+**Coverage note:** The numbered rows above document 55 selected cases (the original 44 listed cases plus 11 simulator-related cases). The latest full-suite run collected 95 tests in total. The remaining collected tests are included in the execution breakdown in `docs/test_results.md` but are not individually enumerated in this matrix. Test numbering here is documentation numbering, not pytest collection order.
+
+**Latest API-suite changes:** `tests/test_api.py` now contains 29 tests. In addition to the 26 API cases represented above, three input-validation tests verify that invalid severity, risk score, and folder ID values are rejected with HTTP 422. The nonexistent-incident test is now documented under its current safe-error test name.
+
+---
+
 ## 🎯 Viva Defense & Examiner Q&A Guide
 
 ### Q1: Why did you choose Argon2id instead of bcrypt or standard SHA-256?
@@ -129,3 +158,28 @@ This document provides a complete breakdown of all **44 automated test cases** i
   1. **No Mutation Endpoints**: There are no `DELETE`, `PUT`, or `PATCH` endpoints for `/admin/audit-logs` (returning `405 Method Not Allowed`).
   2. **Secret Redaction**: All details are scrubbed so that passwords and access tokens never enter the database.
   3. **Mirror Logging**: If a database error occurs, the event is immediately written to a secondary stream logger so security evidence is never lost.
+
+
+---
+
+## Latest Full-Suite Execution Summary
+
+The latest recorded full-suite run collected **95 tests: 95 passed, 0 failed**.
+
+| Test File | Collected Tests |
+|---|---:|
+| `test_api.py` | 29 |
+| `test_audit.py` | 6 |
+| `test_auth.py` | 8 |
+| `test_canary.py` | 4 |
+| `test_detection.py` | 4 |
+| `test_entropy.py` | 3 |
+| `test_integration.py` | 18 |
+| `test_monitor.py` | 4 |
+| `test_process_simulation.py` | 8 |
+| `test_rbac.py` | 4 |
+| `test_simulation_integration.py` | 3 |
+| `test_task9.py` | 4 |
+| **Total** | **95** |
+
+For the execution environment, duration, warnings, and overall result, see `docs/test_results.md`.

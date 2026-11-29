@@ -164,6 +164,38 @@ class TestEventsAPI:
         res = client.get("/events/00000000-0000-0000-0000-000000000000", headers=auth_header)
         assert res.status_code == 404
 
+    def test_event_rejects_invalid_severity(self, auth_header, folder_id):
+        res = client.post("/events", headers=auth_header, json={
+            "event_type": "file_modified",
+            "file_name": "test.txt",
+            "folder_id": folder_id,
+            "severity": "EXTREME",
+            "risk_score": 50.0,
+            "evidence": []
+        })
+        assert res.status_code == 422
+
+    def test_event_rejects_invalid_risk_score(self, auth_header, folder_id):
+        res = client.post("/events", headers=auth_header, json={
+            "event_type": "file_modified",
+            "file_name": "test.txt",
+            "folder_id": folder_id,
+            "severity": "HIGH",
+            "risk_score": 150.0,
+            "evidence": []
+        })
+        assert res.status_code == 422
+
+    def test_event_rejects_invalid_folder_id(self, auth_header):
+        res = client.post("/events", headers=auth_header, json={
+            "event_type": "file_modified",
+            "file_name": "test.txt",
+            "folder_id": -1,
+            "severity": "HIGH",
+            "risk_score": 50.0,
+            "evidence": []
+        })
+        assert res.status_code == 422
 
 # ============================================================
 # API 4 — INCIDENTS
@@ -219,9 +251,21 @@ class TestIncidentsAPI:
         assert res2.status_code == 200
         assert res2.json()["status"] == "resolved"
 
-    def test_get_nonexistent_incident_returns_404(self, auth_header):
-        res = client.get("/incidents/INC-ZZZZZZZZ", headers=auth_header)
+    def test_get_nonexistent_incident_returns_safe_error(self, auth_header):
+        res = client.get(
+            "/incidents/INC-ZZZZZZZZ",
+            headers=auth_header
+        )
+
         assert res.status_code == 404
+
+        response_text = res.text.lower()
+
+        assert "traceback" not in response_text
+        assert "sqlalchemy" not in response_text
+        assert "database" not in response_text
+        assert "c:\\" not in response_text
+        assert "/home/" not in response_text
 
 
 # ============================================================
